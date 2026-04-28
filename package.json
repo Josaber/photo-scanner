@@ -1,0 +1,24 @@
+{
+  "name": "photo-scanner",
+  "version": "1.0.0",
+  "description": "识别并分组相似照片的 CLI 工具",
+  "type": "module",
+  "bin": {
+    "photo-scanner": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "imports": {
+    "@tensorflow/tfjs-backend-webgl/dist/index.js": "./src/empty-module.js",
+    "@tensorflow/tfjs-backend-wasm/dist/index.js": "./src/empty-module.js"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@vladmandic/face-api": "^1.7.15",
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "glob": "^10.4.0",
+    "sharp": "^0.33.0"
+  }
+}
