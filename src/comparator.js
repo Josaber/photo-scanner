@@ -1,7 +1,7 @@
 import { hammingDistance } from './hasher.js';
 
 /**
- * Union-Find 数据结构，用于将相似图片聚类
+ * Union-Find data structure for clustering similar images
  */
 class UnionFind {
   constructor() {
@@ -15,7 +15,7 @@ class UnionFind {
       this.rank.set(x, 0);
     }
     if (this.parent.get(x) !== x) {
-      this.parent.set(x, this.find(this.parent.get(x))); // 路径压缩
+      this.parent.set(x, this.find(this.parent.get(x))); // path compression
     }
     return this.parent.get(x);
   }
@@ -39,17 +39,17 @@ class UnionFind {
 }
 
 /**
- * 比较所有图片哈希，找出相似图片并聚类分组
- * @param {Map<string, BigInt>} hashes 路径 -> 哈希映射
- * @param {number} threshold 汉明距离阈值，小于此值判定为相似
- * @param {Map<string, {size: number, mtime: Date}>} imageInfo 图片信息
- * @returns {Array<Array<{path: string, size: number, mtime: Date}>>} 相似图片分组
+ * Compare all image hashes, find similar images and cluster them into groups
+ * @param {Map<string, BigInt>} hashes path -> hash mapping
+ * @param {number} threshold Hamming distance threshold, below which images are considered similar
+ * @param {Map<string, {size: number, mtime: Date}>} imageInfo image information
+ * @returns {Array<Array<{path: string, size: number, mtime: Date}>>} similar image groups
  */
 export function findSimilarGroups(hashes, threshold, imageInfo) {
   const paths = [...hashes.keys()];
   const uf = new UnionFind();
 
-  // 两两比较
+  // pairwise comparison
   for (let i = 0; i < paths.length; i++) {
     for (let j = i + 1; j < paths.length; j++) {
       const dist = hammingDistance(hashes.get(paths[i]), hashes.get(paths[j]));
@@ -59,7 +59,7 @@ export function findSimilarGroups(hashes, threshold, imageInfo) {
     }
   }
 
-  // 按根节点分组
+  // group by root node
   const groupMap = new Map();
   for (const p of paths) {
     const root = uf.find(p);
@@ -74,15 +74,15 @@ export function findSimilarGroups(hashes, threshold, imageInfo) {
     });
   }
 
-  // 只返回包含 2 张及以上图片的组（单张的不算相似组）
+  // only return groups with 2 or more images (single images are not similar groups)
   const groups = [...groupMap.values()].filter((g) => g.length >= 2);
 
-  // 每组内按修改时间排序（最新的在前）
+  // sort within each group by modification time (newest first)
   for (const group of groups) {
     group.sort((a, b) => b.mtime - a.mtime);
   }
 
-  // 组之间按组内图片数量降序排序
+  // sort groups by image count in descending order
   groups.sort((a, b) => b.length - a.length);
 
   return groups;

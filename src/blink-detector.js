@@ -13,13 +13,13 @@ const DEFAULT_EAR_THRESHOLD = 0.22;
 let modelsLoaded = false;
 
 /**
- * 从磁盘加载模型权重（纯 JS，使用 tf.io 内置权重加载器）
+ * Load model weights from disk (pure JS, using tf.io built-in weight loader)
  */
 async function loadModelFromDisk(net, modelName) {
   const manifestPath = path.join(MODEL_PATH, `${modelName}-weights_manifest.json`);
   const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf-8'));
 
-  // 使用 tf.io.weightsLoaderFactory 正确处理量化权重
+  // use tf.io.weightsLoaderFactory to correctly handle quantized weights
   const fetchWeightsFromDisk = (filePaths) =>
     Promise.all(
       filePaths.map(async (filePath) => {
@@ -35,7 +35,7 @@ async function loadModelFromDisk(net, modelName) {
 }
 
 /**
- * 加载人脸检测模型
+ * Load face detection models
  */
 export async function loadModels() {
   if (modelsLoaded) return;
@@ -50,7 +50,7 @@ export async function loadModels() {
 }
 
 /**
- * 计算 EAR (Eye Aspect Ratio)
+ * Compute EAR (Eye Aspect Ratio)
  * EAR = (||p2-p6|| + ||p3-p5||) / (2 * ||p1-p4||)
  */
 function computeEAR(eyePoints) {
@@ -63,7 +63,7 @@ function computeEAR(eyePoints) {
 }
 
 /**
- * 将图片加载为 tensor (大图先缩小加速)
+ * Load image as tensor (resize large images first for speed)
  */
 async function loadImageAsTensor(imagePath) {
   const metadata = await sharp(imagePath).metadata();
@@ -87,7 +87,7 @@ async function loadImageAsTensor(imagePath) {
 }
 
 /**
- * 检测单张图片中是否有闭眼人脸
+ * Detect whether a single image contains faces with closed eyes
  */
 export async function detectBlink(imagePath, earThreshold = DEFAULT_EAR_THRESHOLD) {
   const { tensor } = await loadImageAsTensor(imagePath);
@@ -110,7 +110,7 @@ export async function detectBlink(imagePath, earThreshold = DEFAULT_EAR_THRESHOL
     for (const detection of detections) {
       const positions = detection.landmarks.positions;
 
-      // 左眼: 点 36-41, 右眼: 点 42-47
+      // left eye: points 36-41, right eye: points 42-47
       const leftEye = positions.slice(36, 42);
       const rightEye = positions.slice(42, 48);
 
@@ -137,7 +137,7 @@ export async function detectBlink(imagePath, earThreshold = DEFAULT_EAR_THRESHOL
 }
 
 /**
- * 批量检测闭眼图片
+ * Batch detect closed-eye images
  */
 export async function batchDetectBlink(images, earThreshold, onProgress) {
   const blinkImages = [];

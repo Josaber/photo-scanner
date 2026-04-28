@@ -1,14 +1,14 @@
 import sharp from 'sharp';
 
-const HASH_SIZE = 8; // 生成 8x8 = 64 位哈希
-const RESIZE_WIDTH = HASH_SIZE + 1; // dHash 需要 9 列来比较相邻像素
+const HASH_SIZE = 8; // generates 8x8 = 64-bit hash
+const RESIZE_WIDTH = HASH_SIZE + 1; // dHash needs 9 columns to compare adjacent pixels
 const RESIZE_HEIGHT = HASH_SIZE;
 
 /**
- * 计算图片的 dHash (Difference Hash)
- * 将图片缩放到 9x8 灰度图，比较每行相邻像素生成 64 位指纹
- * @param {string} imagePath 图片路径
- * @returns {Promise<BigInt>} 64 位哈希值
+ * Compute dHash (Difference Hash) of an image
+ * Scale image to 9x8 grayscale, compare adjacent pixels per row to generate 64-bit fingerprint
+ * @param {string} imagePath image path
+ * @returns {Promise<BigInt>} 64-bit hash value
  */
 export async function computeHash(imagePath) {
   const pixels = await sharp(imagePath)
@@ -35,10 +35,10 @@ export async function computeHash(imagePath) {
 }
 
 /**
- * 计算两个哈希之间的汉明距离
+ * Compute Hamming distance between two hashes
  * @param {BigInt} hash1
  * @param {BigInt} hash2
- * @returns {number} 距离 (0-64)，越小越相似
+ * @returns {number} distance (0-64), smaller means more similar
  */
 export function hammingDistance(hash1, hash2) {
   let xor = hash1 ^ hash2;
@@ -51,10 +51,10 @@ export function hammingDistance(hash1, hash2) {
 }
 
 /**
- * 批量计算图片哈希，带进度回调
+ * Batch compute image hashes with progress callback
  * @param {Array<{path: string}>} images
- * @param {function} onProgress 进度回调 (current, total)
- * @returns {Promise<Map<string, BigInt>>} 路径 -> 哈希的映射
+ * @param {function} onProgress progress callback (current, total)
+ * @returns {Promise<Map<string, BigInt>>} path -> hash mapping
  */
 export async function computeHashes(images, onProgress) {
   const hashes = new Map();
@@ -68,7 +68,7 @@ export async function computeHashes(images, onProgress) {
           const hash = await computeHash(img.path);
           return { path: img.path, hash };
         } catch (err) {
-          // 跳过无法处理的文件
+          // skip files that cannot be processed
           return { path: img.path, hash: null, error: err.message };
         }
       })

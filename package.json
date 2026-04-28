@@ -1,7 +1,7 @@
 {
   "name": "photo-scanner",
   "version": "1.0.0",
-  "description": "识别并分组相似照片的 CLI 工具",
+  "description": "CLI tool for identifying and grouping similar photos",
   "type": "module",
   "bin": {
     "photo-scanner": "./src/index.js"

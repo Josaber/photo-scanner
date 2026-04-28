@@ -3,7 +3,7 @@ import path from 'path';
 import chalk from 'chalk';
 
 /**
- * 移动文件，跨设备时自动降级为 copy + unlink
+ * Move file, auto-downgrade to copy + unlink for cross-device moves
  */
 export async function moveFile(src, dest) {
   try {
@@ -19,7 +19,7 @@ export async function moveFile(src, dest) {
 }
 
 /**
- * 格式化文件大小
+ * Format file size
  */
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -28,10 +28,10 @@ function formatSize(bytes) {
 }
 
 /**
- * 格式化日期
+ * Format date
  */
 function formatDate(date) {
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString('en-US', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -41,18 +41,18 @@ function formatDate(date) {
 }
 
 /**
- * 打印相似组信息
+ * Print similar group information
  */
 export function printGroups(groups) {
   if (groups.length === 0) {
-    console.log(chalk.green('\n✓ 没有发现相似图片'));
+    console.log(chalk.green('\n✓ No similar images found'));
     return;
   }
 
-  console.log(chalk.yellow(`\n发现 ${groups.length} 组相似图片:\n`));
+  console.log(chalk.yellow(`\nFound ${groups.length} groups of similar images:\n`));
 
   groups.forEach((group, i) => {
-    console.log(chalk.cyan(`━━━ 第 ${i + 1} 组 (${group.length} 张) ━━━`));
+    console.log(chalk.cyan(`━━━ Group ${i + 1} (${group.length} images) ━━━`));
     group.forEach((img, j) => {
       const name = path.basename(img.path);
       const dir = path.dirname(img.path);
@@ -68,9 +68,9 @@ export function printGroups(groups) {
 }
 
 /**
- * 将每组相似图片移动到输出目录下的独立子目录
+ * Move each group of similar images to independent subdirectories under the output directory
  * @param {Array<Array<{path: string, size: number, mtime: Date}>>} groups
- * @param {string} outputDir 输出根目录
+ * @param {string} outputDir output root directory
  */
 export async function moveGroupsToSubdirs(groups, outputDir, { silent = false } = {}) {
   const absOutput = path.resolve(outputDir);
@@ -83,13 +83,13 @@ export async function moveGroupsToSubdirs(groups, outputDir, { silent = false } 
     const groupDir = path.join(absOutput, `group-${String(i + 1).padStart(3, '0')}`);
     await fs.mkdir(groupDir, { recursive: true });
 
-    log(chalk.cyan(`━━━ 第 ${i + 1} 组 → ${path.relative(process.cwd(), groupDir)} ━━━`));
+    log(chalk.cyan(`━━━ Group ${i + 1} → ${path.relative(process.cwd(), groupDir)} ━━━`));
 
     for (const img of group) {
       const fileName = path.basename(img.path);
       let destPath = path.join(groupDir, fileName);
 
-      // 处理同名文件：加序号
+      // handle duplicate filenames: add sequence number
       if (await fileExists(destPath)) {
         const ext = path.extname(fileName);
         const base = path.basename(fileName, ext);
@@ -107,19 +107,19 @@ export async function moveGroupsToSubdirs(groups, outputDir, { silent = false } 
     }
   }
 
-  // 保存路径映射文件，用于 restore 还原
+  // save path mapping file for restore
   const manifestPath = path.join(absOutput, '.photo-scanner-manifest.json');
   await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2));
 
-  log(chalk.green(`\n✓ 完成！共移动 ${movedCount} 张图片到 ${groups.length} 个子目录`));
-  log(chalk.blue(`  输出目录: ${absOutput}`));
-  log(chalk.gray(`  路径映射: ${manifestPath} (用于 restore 还原)`));
+  log(chalk.green(`\n✓ Done! Moved ${movedCount} images to ${groups.length} subdirectories`));
+  log(chalk.blue(`  Output directory: ${absOutput}`));
+  log(chalk.gray(`  Path mapping: ${manifestPath} (for restore)`));
 }
 
 /**
- * 从输出目录还原图片到原始位置
- * 读取 .photo-scanner-manifest.json，将文件移回原路径
- * @param {string} outputDir scan -o 输出的目录（包含 group-xxx 子目录）
+ * Restore images from output directory to their original locations
+ * Read .photo-scanner-manifest.json, move files back to original paths
+ * @param {string} outputDir scan -o output directory (containing group-xxx subdirectories)
  */
 export async function restoreFromManifest(outputDir) {
   const absOutput = path.resolve(outputDir);
@@ -129,7 +129,7 @@ export async function restoreFromManifest(outputDir) {
   try {
     manifest = JSON.parse(await fs.readFile(manifestPath, 'utf-8'));
   } catch {
-    throw new Error(`找不到路径映射文件: ${manifestPath}\n请确认目录是 scan -o 的输出目录`);
+    throw new Error(`Cannot find path mapping file: ${manifestPath}\nPlease confirm the directory is a scan -o output directory`);
   }
 
   let restoredCount = 0;
@@ -138,28 +138,28 @@ export async function restoreFromManifest(outputDir) {
   for (const entry of manifest) {
     const { original, moved } = entry;
 
-    // 检查文件是否还在（用户可能已手动删除）
+    // check if file still exists (user may have manually deleted it)
     if (!(await fileExists(moved))) {
-      console.log(chalk.gray(`  跳过 (已不存在): ${path.basename(moved)}`));
+      console.log(chalk.gray(`  Skipped (no longer exists): ${path.basename(moved)}`));
       skippedCount++;
       continue;
     }
 
-    // 检查原始位置是否已有同名文件
+    // check if a file with the same name already exists at the original location
     if (await fileExists(original)) {
-      console.log(chalk.yellow(`  跳过 (原位置已有文件): ${original}`));
+      console.log(chalk.yellow(`  Skipped (file already exists at original location): ${original}`));
       skippedCount++;
       continue;
     }
 
-    // 确保原始目录存在
+    // ensure original directory exists
     await fs.mkdir(path.dirname(original), { recursive: true });
     await moveFile(moved, original);
     console.log(chalk.gray(`  ${path.basename(moved)} → ${original}`));
     restoredCount++;
   }
 
-  // 清理空的 group 子目录
+  // clean up empty group subdirectories
   const entries = await fs.readdir(absOutput, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isDirectory() && entry.name.startsWith('group-')) {
@@ -171,17 +171,17 @@ export async function restoreFromManifest(outputDir) {
     }
   }
 
-  // 如果全部还原成功，删除 manifest 文件
+  // if all restored successfully, delete manifest file
   if (skippedCount === 0) {
     await fs.unlink(manifestPath);
-    // 尝试删除空的输出目录
+    // try to delete empty output directory
     const remaining = await fs.readdir(absOutput);
     if (remaining.length === 0) {
       await fs.rmdir(absOutput);
     }
   }
 
-  console.log(chalk.green(`\n✓ 还原完成！已还原 ${restoredCount} 张，跳过 ${skippedCount} 张`));
+  console.log(chalk.green(`\n✓ Restore complete! Restored ${restoredCount} images, skipped ${skippedCount}`));
 }
 
 async function fileExists(filePath) {

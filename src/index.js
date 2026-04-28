@@ -14,56 +14,56 @@ const program = new Command();
 
 program
   .name('photo-scanner')
-  .description('识别并分组相似照片的 CLI 工具')
+  .description('CLI tool for identifying and grouping similar photos')
   .version('1.0.0');
 
 /**
- * 扫描目录并返回相似图片分组
+ * Scan directory and return similar image groups
  */
 async function scanAndGroup(dir, threshold) {
-  // 1. 扫描图片
-  console.log(chalk.blue(`\n扫描目录: ${dir}`));
+  // 1. Scan images
+  console.log(chalk.blue(`\nScanning directory: ${dir}`));
   const images = await scanImages(dir);
-  console.log(chalk.blue(`找到 ${images.length} 张图片`));
+  console.log(chalk.blue(`Found ${images.length} images`));
 
   if (images.length < 2) {
-    console.log(chalk.yellow('图片数量不足，无法进行比较'));
+    console.log(chalk.yellow('Not enough images to compare'));
     return [];
   }
 
-  // 2. 计算哈希
-  console.log(chalk.blue('计算图片指纹...'));
+  // 2. Compute hashes
+  console.log(chalk.blue('Computing image fingerprints...'));
   const imageInfoMap = new Map(images.map((img) => [img.path, img]));
   let lastPrinted = 0;
   const hashes = await computeHashes(images, (current, total, result) => {
-    // 每处理 10 张或处理完毕时打印进度
+    // Print progress every 10 images or when done
     if (current - lastPrinted >= 10 || current === total) {
-      process.stdout.write(`\r  进度: ${current}/${total}`);
+      process.stdout.write(`\r  Progress: ${current}/${total}`);
       lastPrinted = current;
     }
     if (result.error) {
-      console.log(chalk.red(`\n  跳过: ${result.path} (${result.error})`));
+      console.log(chalk.red(`\n  Skipped: ${result.path} (${result.error})`));
     }
   });
-  console.log(); // 换行
+  console.log(); // newline
 
-  console.log(chalk.blue(`成功计算 ${hashes.size} 张图片的指纹`));
+  console.log(chalk.blue(`Successfully computed fingerprints for ${hashes.size} images`));
 
-  // 3. 查找相似组
-  console.log(chalk.blue(`比较相似度 (阈值: ${threshold})...`));
+  // 3. Find similar groups
+  console.log(chalk.blue(`Comparing similarity (threshold: ${threshold})...`));
   const groups = findSimilarGroups(hashes, threshold, imageInfoMap);
 
   return groups;
 }
 
-// scan 命令
+// scan command
 program
   .command('scan')
-  .description('扫描目录，列出相似图片分组；指定 -o 时移动到子目录')
-  .argument('<dir>', '要扫描的图片目录')
-  .option('-t, --threshold <number>', '相似度阈值 (0-64，越小越严格)', '10')
-  .option('-o, --output <dir>', '相似图片移动到的目标目录')
-  .option('--json', '以 JSON 格式输出结果')
+  .description('Scan directory, list similar image groups; move to subdirectories when -o is specified')
+  .argument('<dir>', 'Image directory to scan')
+  .option('-t, --threshold <number>', 'Similarity threshold (0-64, smaller is stricter)', '10')
+  .option('-o, --output <dir>', 'Target directory to move similar images to')
+  .option('--json', 'Output results in JSON format')
   .action(async (dir, opts) => {
     try {
       const threshold = parseInt(opts.threshold, 10);
@@ -79,77 +79,77 @@ program
 
       if (opts.output) {
         if (groups.length === 0) {
-          if (!opts.json) console.log(chalk.green('\n没有发现相似图片，无需移动'));
+          if (!opts.json) console.log(chalk.green('\nNo similar images found, nothing to move'));
           return;
         }
         await moveGroupsToSubdirs(groups, opts.output, { silent: opts.json });
       }
     } catch (err) {
-      console.error(chalk.red(`\n错误: ${err.message}`));
+      console.error(chalk.red(`\nError: ${err.message}`));
       process.exit(1);
     }
   });
 
-// restore 命令
+// restore command
 program
   .command('restore')
-  .description('将 scan -o 分组的图片还原到原始位置')
-  .argument('<dir>', 'scan -o 的输出目录 (包含 group-xxx 子目录)')
+  .description('Restore scan -o grouped images to their original locations')
+  .argument('<dir>', 'scan -o output directory (containing group-xxx subdirectories)')
   .action(async (dir) => {
     try {
       await restoreFromManifest(dir);
     } catch (err) {
-      console.error(chalk.red(`\n错误: ${err.message}`));
+      console.error(chalk.red(`\nError: ${err.message}`));
       process.exit(1);
     }
   });
 
-// blink 命令
+// blink command
 program
   .command('blink')
-  .description('扫描闭眼照片，可移动到指定目录')
-  .argument('<dir>', '要扫描的图片目录')
-  .option('-o, --output <dir>', '闭眼照片移动到的目标目录')
-  .option('-e, --ear <number>', 'EAR 阈值 (0-0.5，越大越宽松)', '0.22')
-  .option('--json', '以 JSON 格式输出结果')
+  .description('Scan for closed-eye photos, optionally move to specified directory')
+  .argument('<dir>', 'Image directory to scan')
+  .option('-o, --output <dir>', 'Target directory to move closed-eye photos to')
+  .option('-e, --ear <number>', 'EAR threshold (0-0.5, larger is more lenient)', '0.22')
+  .option('--json', 'Output results in JSON format')
   .action(async (dir, opts) => {
     try {
       const earThreshold = parseFloat(opts.ear);
 
-      // 1. 扫描图片
-      console.log(chalk.blue(`\n扫描目录: ${dir}`));
+      // 1. Scan images
+      console.log(chalk.blue(`\nScanning directory: ${dir}`));
       const images = await scanImages(dir);
-      console.log(chalk.blue(`找到 ${images.length} 张图片`));
+      console.log(chalk.blue(`Found ${images.length} images`));
 
       if (images.length === 0) {
-        console.log(chalk.yellow('没有找到图片'));
+        console.log(chalk.yellow('No images found'));
         return;
       }
 
-      // 2. 加载模型
-      console.log(chalk.blue('加载人脸检测模型...'));
+      // 2. Load models
+      console.log(chalk.blue('Loading face detection models...'));
       await loadModels();
 
-      // 3. 逐张检测
-      console.log(chalk.blue(`检测闭眼 (EAR 阈值: ${earThreshold})...`));
+      // 3. Detect per image
+      console.log(chalk.blue(`Detecting closed eyes (EAR threshold: ${earThreshold})...`));
       let lastPrinted = 0;
       const blinkImages = await batchDetectBlink(images, earThreshold, (current, total, info) => {
         if (current - lastPrinted >= 5 || current === total) {
-          process.stdout.write(`\r  进度: ${current}/${total}`);
+          process.stdout.write(`\r  Progress: ${current}/${total}`);
           lastPrinted = current;
         }
         if (info.error) {
-          console.log(chalk.red(`\n  跳过: ${info.path} (${info.error})`));
+          console.log(chalk.red(`\n  Skipped: ${info.path} (${info.error})`));
         }
       });
-      console.log(); // 换行
+      console.log(); // newline
 
       if (blinkImages.length === 0) {
-        console.log(chalk.green('\n✓ 没有检测到闭眼照片'));
+        console.log(chalk.green('\n✓ No closed-eye photos detected'));
         return;
       }
 
-      console.log(chalk.yellow(`\n检测到 ${blinkImages.length} 张闭眼照片:\n`));
+      console.log(chalk.yellow(`\nDetected ${blinkImages.length} closed-eye photos:\n`));
 
       if (opts.json) {
         console.log(JSON.stringify(blinkImages, null, 2));
@@ -159,14 +159,14 @@ program
           const imgDir = path.dirname(img.path);
           const r = img.result;
           console.log(
-            `  ${chalk.red('👁 闭眼')} ${chalk.bold(name)}` +
-            `  ${chalk.gray(`人脸:${r.faces} 闭眼:${r.blinkFaces} EAR:${r.details.map(d => d.avgEAR).join(',')}`)}` +
+            `  ${chalk.red('👁 Closed eyes')} ${chalk.bold(name)}` +
+            `  ${chalk.gray(`Faces:${r.faces} Closed:${r.blinkFaces} EAR:${r.details.map(d => d.avgEAR).join(',')}`)}` +
             `\n    ${chalk.gray(imgDir)}`
           );
         }
       }
 
-      // 4. 如果指定���输出目录，移动文件
+      // 4. If output directory specified, move files
       if (opts.output) {
         const log = opts.json ? () => {} : console.log;
         const absOutput = path.resolve(opts.output);
@@ -180,14 +180,14 @@ program
 
           await fs.mkdir(destDir, { recursive: true });
           await moveFile(img.path, destPath);
-          log(chalk.gray(`  移动: ${path.basename(img.path)} → ${path.relative(process.cwd(), destPath)}`));
+          log(chalk.gray(`  Moved: ${path.basename(img.path)} → ${path.relative(process.cwd(), destPath)}`));
           movedCount++;
         }
 
-        log(chalk.green(`\n✓ 完成！共移动 ${movedCount} 张闭眼照片到 ${absOutput}`));
+        log(chalk.green(`\n✓ Done! Moved ${movedCount} closed-eye photos to ${absOutput}`));
       }
     } catch (err) {
-      console.error(chalk.red(`\n错误: ${err.message}`));
+      console.error(chalk.red(`\nError: ${err.message}`));
       process.exit(1);
     }
   });

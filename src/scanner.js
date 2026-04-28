@@ -7,17 +7,17 @@ const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'tiff', 'tif', '
 const GLOB_PATTERN = `**/*.{${IMAGE_EXTENSIONS.join(',')}}`;
 
 /**
- * 递归扫描目录，收集所有图片文件路径
- * @param {string} dir 要扫描的目录
+ * Recursively scan directory, collect all image file paths
+ * @param {string} dir directory to scan
  * @returns {Promise<Array<{path: string, size: number, mtime: Date}>>}
  */
 export async function scanImages(dir) {
   const absDir = path.resolve(dir);
 
-  // 验证目录存在
+  // verify directory exists
   const stat = await fs.stat(absDir);
   if (!stat.isDirectory()) {
-    throw new Error(`${absDir} 不是一个有效的目录`);
+    throw new Error(`${absDir} is not a valid directory`);
   }
 
   const files = await glob(GLOB_PATTERN, {
@@ -26,7 +26,7 @@ export async function scanImages(dir) {
     absolute: true,
   });
 
-  // 获取文件信息
+  // get file info
   const results = await Promise.all(
     files.map(async (filePath) => {
       const fileStat = await fs.stat(filePath);
@@ -38,7 +38,7 @@ export async function scanImages(dir) {
     })
   );
 
-  // 按路径排序
+  // sort by path
   results.sort((a, b) => a.path.localeCompare(b.path));
 
   return results;
